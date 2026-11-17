@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Find Professionals | Kaaryam</title>
+
+    <link rel="stylesheet" href="../css/professionals.css">
+</head>
+
+<body>
+<!-- Navbar -->
+
+<header class="navbar">
+
+   <div class="logo">
+    <a href="Index.html">
+        <img src="../images/kaaryam-logo.png" alt="Kaaryam Logo">
+    </a>
+</div>
+
+    <nav class="nav-menu">
+        <a href="Index.html">Home</a>
+        <a href="#">About Us</a>
+        <a href="#">Careers</a>
+        <a href="#">Contact Us</a>
+        <a href="Login.html">Login</a>
+    </nav>
+
+</header>
+<!-- Professionals Hero Section -->
+
+<section class="professionals-hero">
+
+    <div class="professionals-heading">
+        <h1>Find the Right Professional for Your Needs</h1>
+        <p>Discover trusted professionals and get your work done with ease.</p>
+    </div>
+
+    <div class="search-box">
+        <input
+            type="text"
+            id="service-search"
+            placeholder="Search electricians, plumbers, cleaners..."
+        >
+
+        <button id="search-button">
+            Search
+        </button>
+    </div>
+
+</section>
+<!-- Professionals Filters -->
+
+
+<!-- Professionals Filters -->
+
+<section class="professionals-filters">
+
+    <div class="filters-heading">
+        <h2>Filters</h2>
+        <button id="reset-filters">Clear All</button>
+    </div>
+
+    <div class="filter-group">
+        <details open>
+            <summary>Location</summary>
+            <input type="text" id="city-filter" placeholder="Enter city">
+        </details>
+    </div>
+
+    <div class="filter-group">
+        <details open>
+            <summary>Category</summary>
+            <select id="category-filter">
+                <option value="">All Categories</option>
+            </select>
+        </details>
+    </div>
+
+    <div class="filter-group">
+        <details>
+            <summary>Price Range</summary>
+            <select id="price-filter">
+                <option value="">Any Price</option>
+                <option value="500">Up to ₹500</option>
+                <option value="1000">Up to ₹1,000</option>
+                <option value="2000">Up to ₹2,000</option>
+                <option value="5000">Up to ₹5,000</option>
+            </select>
+        </details>
+    </div>
+
+    <div class="filter-group">
+        <details>
+            <summary>Minimum Rating</summary>
+            <select id="rating-filter">
+                <option value="">Any Rating</option>
+                <option value="4">4+ Stars</option>
+                <option value="3">3+ Stars</option>
+            </select>
+        </details>
+    </div>
+
+    <button id="apply-filters">Apply Filters</button>
+
+</section>
+
+<!-- Selected Filters -->
+<div class="active-filters" id="active-filters"></div>
+
+<!-- Professionals Listing Section -->
+
+<section class="professionals-listing">
+
+    <div class="listing-heading">
+        <h2>Available Professionals</h2>
+        <p>Choose the right expert for your service needs.</p>
+    </div>
+
+    <div id="providers-message"></div>
+
+    <div class="professionals-grid" id="providers-container">
+
+
+        <!-- Professional cards will be loaded here dynamically -->
+
+    
+
+</div>
+
+    
+
+</section>
+<!-- Professional Details Modal -->
+
+<div class="provider-modal" id="provider-modal" hidden>
+
+    <div class="provider-modal-content">
+
+        <button id="close-provider-modal" class="close-modal">
+            &times;
+        </button>
+
+        <h2 id="detail-business-name"></h2>
+
+        <h3 id="detail-service-name"></h3>
+
+        <p><strong>Category:</strong> <span id="detail-category"></span></p>
+
+        <p><strong>Description:</strong> <span id="detail-description"></span></p>
+
+        <p><strong>Phone:</strong> <span id="detail-phone"></span></p>
+
+        <p><strong>Address:</strong> <span id="detail-address"></span></p>
+
+        <p><strong>City:</strong> <span id="detail-city"></span></p>
+
+        <p><strong>Price:</strong> <span id="detail-price"></span></p>
+
+        <p><strong>Rating:</strong> <span id="detail-rating"></span></p>
+
+    </div>
+
+</div>
+<script src="../js/config.js"></script>
+<script src="../js/api.js"></script>
+</body>
+
+</html>
