@@ -1,0 +1,255 @@
+
+/* Universal Selector */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Inter', sans-serif;
+}
+
+
+/* Signup Page Background */
+
+body {
+    background: #FAF8FF;
+    color: #222222;
+}
+
+.signup-container {
+    position: relative;
+    isolation: isolate;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 20px;
+    overflow-x: hidden;
+}
+
+.signup-container::before {
+    content: "";
+    position: absolute;
+    inset: -6px;
+    background-image: url("../images/hero-image.jpg");
+    background-size: cover;
+    background-position: center;
+    filter: blur(4px);
+    z-index: -2;
+}
+
+.signup-container::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: rgba(245, 240, 255, 0.62);
+    z-index: -1;
+}
+
+
+/* Signup Card */
+
+.signup-card {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 480px;
+    background: linear-gradient(
+        145deg,
+        #FFFFFF 0%,
+        #FBF9FF 65%,
+        #F3EDFF 100%
+    );
+    padding: 40px 42px;
+    border: 1px solid #E6DAFA;
+    border-radius: 24px;
+    box-shadow:
+        0 30px 80px rgba(32, 19, 68, 0.22),
+        0 12px 30px rgba(109, 40, 217, 0.12);
+}
+
+
+/* Kaaryam Branding */
+
+.signup-brand {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: fit-content;
+    margin: 0 auto 24px;
+    padding: 12px 22px;
+    border-radius: 16px;
+    background: #6D28D9;
+}
+
+.signup-brand img {
+    width: 190px;
+    height: auto;
+    object-fit: contain;
+}
+
+
+/* Signup Heading */
+
+.signup-heading {
+    text-align: center;
+    margin-bottom: 30px;
+}
+
+.signup-heading h2 {
+    color: #201344;
+    font-size: 34px;
+    font-weight: 800;
+    letter-spacing: -1px;
+    margin-bottom: 10px;
+}
+
+.signup-heading p {
+    color: #777184;
+    font-size: 15px;
+    line-height: 1.6;
+}
+
+
+/* Form Fields */
+
+.form-group {
+    margin-bottom: 20px;
+}
+
+.form-group label {
+    display: block;
+    color: #30264A;
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 9px;
+}
+
+.input-box {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    height: 52px;
+    padding: 0 15px;
+    background: #FFFFFF;
+    border: 1px solid #DED6EA;
+    border-radius: 11px;
+    transition: 0.25s ease;
+}
+
+.input-box:focus-within {
+    border-color: #6D28D9;
+    box-shadow: 0 0 0 3px rgba(109, 40, 217, 0.10);
+}
+
+.input-box i {
+    color: #8B7BA8;
+    font-size: 16px;
+}
+
+.input-box input {
+    width: 100%;
+    height: 100%;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: #222222;
+    font-size: 14px;
+}
+
+.input-box input::placeholder {
+    color: #AAA3B6;
+}
+
+
+/* Signup Button */
+
+.signup-button {
+    width: 100%;
+    height: 54px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 10px;
+    border: none;
+    border-radius: 12px;
+    background: linear-gradient(110deg, #6D28D9, #8B5CF6);
+    color: #FFFFFF;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 7px 18px rgba(109, 40, 217, 0.25);
+    transition: all 0.25s ease;
+}
+
+.signup-button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 22px rgba(109, 40, 217, 0.32);
+}
+
+
+/* Backend Message */
+
+#register-message {
+    margin-top: 12px;
+    text-align: center;
+    font-size: 13px;
+}
+
+
+/* Login Link */
+
+.login-prompt {
+    margin-top: 24px;
+    text-align: center;
+    color: #777184;
+    font-size: 14px;
+}
+
+.login-prompt a {
+    color: #6D28D9;
+    font-weight: 700;
+    text-decoration: none;
+    margin-left: 4px;
+}
+
+.login-prompt a:hover {
+    text-decoration: underline;
+}
+
+
+/* Mobile Responsive */
+
+@media (max-width: 600px) {
+
+    .signup-container {
+        background: #F3EDFF;
+        padding: 25px 15px;
+    }
+
+    .signup-container::before {
+        display: none;
+    }
+
+    .signup-container::after {
+        background: #F3EDFF;
+    }
+
+    .signup-card {
+        padding: 32px 24px;
+        border-radius: 20px;
+    }
+
+    .signup-brand img {
+        width: 165px;
+    }
+
+    .signup-heading h2 {
+        font-size: 28px;
+    }
+
+    .signup-heading p {
+        font-size: 13px;
+    }
+}
