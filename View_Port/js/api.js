@@ -1,20 +1,13 @@
 const API = {
 
-    // Common API request function with JWT authentication
     async request(endpoint, options = {}) {
         try {
-            const headers = {
-                "Content-Type": "application/json",
-                ...options.headers
-            };
-
-            if (currentUser && currentUser.token) {
-                headers["Authorization"] = "Bearer " + currentUser.token;
-            }
-
             const response = await fetch(`${API_BASE_URL}${endpoint}`, {
                 ...options,
-                headers
+                headers: {
+                    "Content-Type": "application/json",
+                    ...options.headers
+                }
             });
 
             const data = await response.json().catch(() => ({}));
@@ -24,7 +17,6 @@ const API = {
             }
 
             return data;
-
         } catch (error) {
             console.error("API Error:", error);
             throw error;
@@ -38,9 +30,7 @@ const API = {
     addCategory(categoryName) {
         return this.request("/categories", {
             method: "POST",
-            body: JSON.stringify({
-                categoryName: categoryName
-            })
+            body: JSON.stringify({ categoryName })
         });
     },
 
@@ -93,62 +83,34 @@ const API = {
         });
     },
 
-    getCurrentUser() {
-        return this.request("/users/me");
+    createBooking(bookingData) {
+        return this.request("/bookings", {
+            method: "POST",
+            body: JSON.stringify(bookingData)
+        });
+    },
+
+    getAllBookings() {
+        return this.request("/bookings");
+    },
+
+    getBookingsByProvider(providerId) {
+        return this.request(`/bookings/provider/${providerId}`);
     }
 };
 
 window.API = API;
 
 
-// ================= GLOBAL DATA =================
+// GLOBAL VARIABLES
 
 let allProviders = [];
 let allCategories = [];
 let currentUser = null;
-// ================= DEMO PROVIDERS =================
-
-const demoProviders = [
-    {
-        businessName: "Demo Electrician",
-        serviceName: "Electrical Services",
-        city: "Demo City",
-        price: 500,
-        rating: 4.5,
-        description: "Sample profile for demonstration only.",
-        isDemo: true
-    },
-    {
-        businessName: "Demo Plumber",
-        serviceName: "Plumbing Services",
-        city: "Demo City",
-        price: 400,
-        rating: 4.2,
-        description: "Sample profile for demonstration only.",
-        isDemo: true
-    },
-    {
-        businessName: "Demo Carpenter",
-        serviceName: "Carpentry Services",
-        city: "Demo City",
-        price: 700,
-        rating: 4.3,
-        description: "Sample profile for demonstration only.",
-        isDemo: true
-    },
-    {
-        businessName: "Demo AC Repair",
-        serviceName: "AC Repair Services",
-        city: "Demo City",
-        price: 600,
-        rating: 4.6,
-        description: "Sample profile for demonstration only.",
-        isDemo: true
-    }
-];
+let selectedProvider = null;
 
 
-// ================= LOAD CATEGORIES =================
+// LOAD CATEGORIES
 
 async function loadCategories() {
 
@@ -157,7 +119,6 @@ async function loadCategories() {
     const filterDropdown = document.getElementById("category-filter");
 
     try {
-
         const categories = await API.getCategories();
         allCategories = categories;
 
@@ -215,19 +176,19 @@ async function loadCategories() {
 }
 
 
-// ================= CUSTOM CATEGORY INPUT =================
+// CUSTOM CATEGORY
 
 function setupCustomCategory() {
 
-    const categoryDropdown = document.getElementById("categoryId");
+    const dropdown = document.getElementById("categoryId");
     const customContainer = document.getElementById("custom-category-container");
     const customInput = document.getElementById("custom-category");
 
-    if (!categoryDropdown || !customContainer || !customInput) return;
+    if (!dropdown || !customContainer || !customInput) return;
 
-    categoryDropdown.addEventListener("change", function () {
+    dropdown.addEventListener("change", function () {
 
-        if (categoryDropdown.value === "new") {
+        if (dropdown.value === "new") {
             customContainer.hidden = false;
             customInput.required = true;
         } else {
@@ -235,12 +196,11 @@ function setupCustomCategory() {
             customInput.required = false;
             customInput.value = "";
         }
-
     });
 }
 
 
-// ================= LOAD PROVIDERS =================
+// LOAD PROVIDERS
 
 async function loadProviders() {
 
@@ -253,20 +213,16 @@ async function loadProviders() {
 
         allProviders = await API.getProviders();
 
-        if (allProviders && allProviders.length > 0) {
-    displayProviders(allProviders);
-} else {
-    displayProviders(demoProviders);
-}
+        displayProviders(allProviders);
 
     } catch (error) {
         console.error("Providers loading failed:", error);
-        displayProviders(demoProviders);
+        container.textContent = "Service providers could not be loaded.";
     }
 }
 
 
-// ================= DISPLAY PROVIDERS =================
+// DISPLAY PROVIDERS
 
 function displayProviders(providers) {
 
@@ -276,37 +232,14 @@ function displayProviders(providers) {
     if (!container) return;
 
     container.innerHTML = "";
-if (!providers || providers.length === 0) {
 
-    container.innerHTML = `
-        <div class="no-results-card">
-            <h3>No Services Found</h3>
-            <p>Sorry, we couldn't find any matching services.</p>
+    if (!providers || providers.length === 0) {
+        container.textContent = "No service providers found.";
 
-            <div class="no-results-actions">
-                <button type="button" id="retry-search">Retry Search</button>
-                <button type="button" id="clear-all-search">Clear All Filters</button>
-                <button type="button" id="edit-search">Change Search</button>
-                <button type="button" id="edit-location">Change Location</button>
-            </div>
-        </div>
-    `;
+        if (message) message.textContent = "";
 
-    if (message) message.textContent = "";
-
-    document.getElementById("retry-search").addEventListener("click", applyFilters);
-    document.getElementById("clear-all-search").addEventListener("click", resetFilters);
-
-    document.getElementById("edit-search").addEventListener("click", function () {
-        document.getElementById("service-search").focus();
-    });
-
-    document.getElementById("edit-location").addEventListener("click", function () {
-        document.getElementById("city-filter").focus();
-    });
-
-    return;
-}
+        return;
+    }
 
     providers.forEach(provider => {
 
@@ -317,123 +250,56 @@ if (!providers || providers.length === 0) {
         heading.textContent = provider.businessName || "Service Provider";
 
         const service = document.createElement("p");
-        service.textContent = "Service: " + (provider.serviceName || "Not available");
+        service.textContent =
+            "Service: " + (provider.serviceName || "Not available");
 
         const city = document.createElement("p");
-        city.textContent = "City: " + (provider.city || "Not available");
+        city.textContent =
+            "City: " + (provider.city || "Not available");
 
         const price = document.createElement("p");
-        price.textContent = "Price: ₹" + (provider.price ?? "Not available");
+        price.textContent =
+            "Price: ₹" + (provider.price ?? "Not available");
 
         const rating = document.createElement("p");
-        rating.textContent = "Rating: " + (provider.rating ?? "Not rated") + " ★";
+        rating.textContent =
+            "Rating: " + (provider.rating ?? "Not rated") + " ★";
 
-        const button = document.createElement("button");
-        button.type = "button";
-        button.textContent = "View Details";
+        const detailsButton = document.createElement("button");
+        detailsButton.type = "button";
+        detailsButton.textContent = "View Details";
 
-        button.addEventListener("click", function () {
+        detailsButton.addEventListener("click", function () {
             showProviderDetails(provider);
         });
 
+        const bookButton = document.createElement("button");
+        bookButton.type = "button";
+        bookButton.textContent = "Book Now";
+
+        bookButton.addEventListener("click", function () {
+            openBookingForm(provider);
+        });
+
         card.appendChild(heading);
-        if (provider.isDemo) {
-    const demoBadge = document.createElement("span");
-    demoBadge.textContent = "DEMO PROFILE";
-    demoBadge.className = "demo-profile-badge";
-    card.appendChild(demoBadge);
-}
         card.appendChild(service);
         card.appendChild(city);
         card.appendChild(price);
         card.appendChild(rating);
-        card.appendChild(button);
+        card.appendChild(detailsButton);
+        card.appendChild(bookButton);
 
         container.appendChild(card);
     });
 
     if (message) {
-        message.textContent = providers.length + " service providers found.";
+        message.textContent =
+            providers.length + " service providers found.";
     }
 }
 
 
-// ================= SEARCH AND FILTERS =================
-
-
-function renderActiveFilters() {
-
-    const container = document.getElementById("active-filters");
-
-    if (!container) return;
-
-    container.innerHTML = "";
-
-    const filters = [
-        { id: "service-search", type: "search", label: "Search" },
-        { id: "city-filter", type: "city", label: "Location" },
-        { id: "category-filter", type: "category", label: "Category" },
-        { id: "price-filter", type: "price", label: "Price" },
-        { id: "rating-filter", type: "rating", label: "Rating" }
-    ];
-
-    filters.forEach(filter => {
-
-        const input = document.getElementById(filter.id);
-
-        if (!input || !input.value) return;
-
-        const chip = document.createElement("div");
-        chip.className = "active-filter-chip";
-
-        const label = document.createElement("span");
-
-        const selectedText =
-            input.tagName === "SELECT"
-                ? input.options[input.selectedIndex].textContent
-                : input.value;
-
-        label.textContent = filter.label + ": " + selectedText;
-
-        const removeButton = document.createElement("button");
-        removeButton.type = "button";
-        removeButton.textContent = "×";
-
-        removeButton.addEventListener("click", function () {
-            removeActiveFilter(filter.type);
-        });
-
-        chip.appendChild(label);
-        chip.appendChild(removeButton);
-
-        container.appendChild(chip);
-    });
-}
-
-
-// ================= REMOVE INDIVIDUAL FILTER =================
-
-function removeActiveFilter(type) {
-
-    const filterIds = {
-        search: "service-search",
-        city: "city-filter",
-        category: "category-filter",
-        price: "price-filter",
-        rating: "rating-filter"
-    };
-
-    const input = document.getElementById(filterIds[type]);
-
-    if (!input) return;
-
-    input.value = "";
-
-    applyFilters();
-}
-
-
-// ================= SEARCH AND FILTERS =================
+// SEARCH AND FILTERS
 
 function applyFilters() {
 
@@ -477,46 +343,39 @@ function applyFilters() {
              provider.rating !== undefined &&
              Number(provider.rating) >= Number(minRating));
 
-        return matchesSearch && matchesCity &&
-               matchesCategory && matchesPrice && matchesRating;
+        return matchesSearch &&
+               matchesCity &&
+               matchesCategory &&
+               matchesPrice &&
+               matchesRating;
     });
 
-    renderActiveFilters();
-    const heroSection = document.querySelector(".professionals-hero");
-
-if (heroSection) {
-    heroSection.style.display = search ? "none" : "block";
-}
     displayProviders(filteredProviders);
-
 }
 
 
-// ================= RESET FILTERS =================
-
+// RESET FILTERS
 
 function resetFilters() {
 
-    document.getElementById("service-search").value = "";
-    document.getElementById("city-filter").value = "";
-    document.getElementById("category-filter").value = "";
-    document.getElementById("price-filter").value = "";
-    document.getElementById("rating-filter").value = "";
+    const ids = [
+        "service-search",
+        "city-filter",
+        "category-filter",
+        "price-filter",
+        "rating-filter"
+    ];
 
-    renderActiveFilters();
-    const heroSection = document.querySelector(".professionals-hero");
+    ids.forEach(id => {
+        const element = document.getElementById(id);
+        if (element) element.value = "";
+    });
 
-if (heroSection) {
-    heroSection.style.display = "block";
-}
-    if (allProviders && allProviders.length > 0) {
     displayProviders(allProviders);
-} else {
-    displayProviders(demoProviders);
-}
 }
 
-// ================= PROVIDER DETAILS POPUP =================
+
+// PROVIDER DETAILS
 
 function showProviderDetails(provider) {
 
@@ -559,105 +418,237 @@ function showProviderDetails(provider) {
 }
 
 
-// ================= CLOSE PROVIDER POPUP =================
-
 function closeProviderDetails() {
 
     const modal = document.getElementById("provider-modal");
 
     if (modal) modal.hidden = true;
 }
+// ================= BOOKING SYSTEM =================
+
+
+
+function createBookingModal() {
+    if (document.getElementById("booking-modal")) return;
+
+    const modal = document.createElement("div");
+    modal.id = "booking-modal";
+    modal.hidden = true;
+
+    modal.style.cssText = `
+        position: fixed;
+        inset: 0;
+        background: rgba(0,0,0,0.6);
+        display: none;
+        justify-content: center;
+        align-items: center;
+        z-index: 9999;
+        padding: 15px;
+    `;
+
+    modal.innerHTML = `
+        <div style="
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            width: 100%;
+            max-width: 450px;
+            max-height: 90vh;
+            overflow-y: auto;
+            color: #222;
+        ">
+            <h2>Book a Service</h2>
+            <p>Provider: <strong id="booking-provider-name"></strong></p>
+
+            <form id="booking-form">
+                <label>Your Name</label>
+                <input id="booking-name" type="text" required
+                    style="width:100%;padding:10px;margin:6px 0 12px;">
+
+                <label>Phone Number</label>
+                <input id="booking-phone" type="tel" required
+                    style="width:100%;padding:10px;margin:6px 0 12px;">
+
+                <label>Booking Date</label>
+                <input id="booking-date" type="date" required
+                    style="width:100%;padding:10px;margin:6px 0 12px;">
+
+                <label>Booking Time</label>
+                <input id="booking-time" type="time" required
+                    style="width:100%;padding:10px;margin:6px 0 12px;">
+
+                <label>Your Address</label>
+                <textarea id="booking-address" required
+                    style="width:100%;padding:10px;margin:6px 0 12px;"></textarea>
+
+                <p id="booking-message"></p>
+
+                <button type="submit"
+                    style="background:#2563eb;color:white;padding:10px 18px;border:0;border-radius:6px;cursor:pointer;">
+                    Confirm Booking
+                </button>
+
+                <button type="button" id="close-booking-button"
+                    style="padding:10px 18px;margin-left:8px;cursor:pointer;">
+                    Cancel
+                </button>
+            </form>
+        </div>
+    `;
+
+    document.body.appendChild(modal);
+
+    document.getElementById("booking-form")
+        .addEventListener("submit", submitBooking);
+
+    document.getElementById("close-booking-button")
+        .addEventListener("click", closeBookingForm);
+}
+
+function openBookingForm(provider) {
+    selectedProvider = provider;
+
+    createBookingModal();
+
+    const modal = document.getElementById("booking-modal");
+    const form = document.getElementById("booking-form");
+
+    form.reset();
+
+    document.getElementById("booking-provider-name").textContent =
+        provider.businessName || provider.serviceName || "Service Provider";
+
+    document.getElementById("booking-message").textContent = "";
+
+    const today = new Date().toISOString().split("T")[0];
+    document.getElementById("booking-date").min = today;
+
+    modal.hidden = false;
+    modal.style.display = "flex";
+}
+
+function closeBookingForm() {
+    const modal = document.getElementById("booking-modal");
+
+    if (modal) {
+        modal.hidden = true;
+        modal.style.display = "none";
+    }
+
+    selectedProvider = null;
+}
+
+async function submitBooking(event) {
+    event.preventDefault();
+
+    if (!selectedProvider) {
+        alert("Please select a service provider.");
+        return;
+    }
+
+    const customerName =
+        document.getElementById("booking-name").value.trim();
+
+    const customerPhone =
+        document.getElementById("booking-phone").value.trim();
+
+    const bookingDate =
+        document.getElementById("booking-date").value;
+
+    const bookingTime =
+        document.getElementById("booking-time").value;
+
+    const customerAddress =
+        document.getElementById("booking-address").value.trim();
+
+    const message = document.getElementById("booking-message");
+
+    if (!customerName || !customerPhone || !bookingDate ||
+        !bookingTime || !customerAddress) {
+        message.textContent = "Please fill all fields.";
+        return;
+    }
+
+    if (!/^[0-9]{10,15}$/.test(customerPhone)) {
+        message.textContent = "Please enter a valid phone number.";
+        return;
+    }
+
+    const today = new Date().toISOString().split("T")[0];
+
+    if (bookingDate < today) {
+        message.textContent = "Please select today or a future date.";
+        return;
+    }
+
+    const bookingData = {
+        providerId: Number(selectedProvider.id),
+        customerName: customerName,
+        customerPhone: customerPhone,
+        bookingDate: bookingDate,
+        bookingTime: bookingTime,
+        customerAddress: customerAddress
+    };
+
+    const submitButton = document.querySelector(
+        "#booking-form button[type='submit']"
+    );
+
+    submitButton.disabled = true;
+    submitButton.textContent = "Booking...";
+
+    try {
+        await API.createBooking(bookingData);
+
+        message.style.color = "green";
+        message.textContent =
+            "Booking submitted successfully! Your booking is pending confirmation.";
+
+        document.getElementById("booking-form").reset();
+
+    } catch (error) {
+        message.style.color = "red";
+        message.textContent =
+            error.message || "Booking failed. Please try again.";
+    } finally {
+        submitButton.disabled = false;
+        submitButton.textContent = "Confirm Booking";
+    }
+}
 
 
 // ================= PROVIDER REGISTRATION =================
 
 function setupProviderForm() {
+    const form = document.getElementById("provider-form");
 
-    const providerForm = document.getElementById("provider-form");
-    const message = document.getElementById("provider-message");
+    if (!form) return;
 
-    if (!providerForm) return;
-
-    providerForm.addEventListener("submit", async function (event) {
-
+    form.addEventListener("submit", async function(event) {
         event.preventDefault();
 
-        const categoryDropdown = document.getElementById("categoryId");
-        const customInput = document.getElementById("custom-category");
-
-        let categoryValue = categoryDropdown.value;
-
-        const priceValue = document.getElementById("price").value;
-
-        if (!categoryValue) {
-            message.textContent = "Please select a category.";
-            message.style.color = "red";
-            return;
-        }
+        const providerData = {
+            businessName: document.getElementById("business-name")?.value.trim(),
+            serviceName: document.getElementById("service-name")?.value.trim(),
+            categoryId: Number(document.getElementById("provider-category")?.value),
+            description: document.getElementById("provider-description")?.value.trim(),
+            phone: document.getElementById("provider-phone")?.value.trim(),
+            address: document.getElementById("provider-address")?.value.trim(),
+            city: document.getElementById("provider-city")?.value.trim(),
+            price: Number(document.getElementById("provider-price")?.value)
+        };
 
         try {
+            await API.addProvider(providerData);
 
-            if (categoryValue === "new") {
+            alert("Provider registered successfully!");
+            form.reset();
 
-                const customCategoryName = customInput.value.trim();
-
-                if (!customCategoryName) {
-                    message.textContent = "Please enter a category name.";
-                    message.style.color = "red";
-                    customInput.focus();
-                    return;
-                }
-
-                message.textContent = "Saving new category...";
-                message.style.color = "blue";
-
-                const savedCategory = await API.addCategory(customCategoryName);
-
-                await loadCategories();
-
-                categoryValue = String(savedCategory.id);
-                categoryDropdown.value = categoryValue;
-
-                message.textContent = "Category added. Registering your service...";
-                message.style.color = "blue";
-            }
-
-            const providerData = {
-
-                businessName: document.getElementById("businessName").value.trim(),
-                serviceName: document.getElementById("serviceName").value.trim(),
-                categoryId: Number(categoryValue),
-                description: document.getElementById("description").value.trim(),
-                phone: document.getElementById("phone").value.trim(),
-                address: document.getElementById("address").value.trim(),
-                city: document.getElementById("city").value.trim(),
-                price: priceValue ? Number(priceValue) : null
-
-            };
-
-            const result = await API.addProvider(providerData);
-
-            message.textContent = "Service registered successfully!";
-            message.style.color = "green";
-
-            providerForm.reset();
-
-            const customContainer =
-                document.getElementById("custom-category-container");
-
-            if (customContainer) customContainer.hidden = true;
-
-            await loadCategories();
             await loadProviders();
 
-            console.log("Provider saved:", result);
-
         } catch (error) {
-            message.textContent = error.message || "Registration failed.";
-            message.style.color = "red";
-            console.error("Provider registration error:", error);
+            alert(error.message || "Provider registration failed.");
         }
-
     });
 }
 
@@ -665,36 +656,28 @@ function setupProviderForm() {
 // ================= USER REGISTRATION =================
 
 function setupUserRegistration() {
-
     const form = document.getElementById("user-register-form");
-    const message = document.getElementById("register-message");
 
     if (!form) return;
 
-    form.addEventListener("submit", async function (event) {
-
+    form.addEventListener("submit", async function(event) {
         event.preventDefault();
 
         const userData = {
-            name: document.getElementById("user-name").value.trim(),
-            email: document.getElementById("user-email").value.trim(),
-            password: document.getElementById("user-password").value
+            name: document.getElementById("register-name")?.value.trim(),
+            email: document.getElementById("register-email")?.value.trim(),
+            password: document.getElementById("register-password")?.value
         };
 
         try {
+            await API.registerUser(userData);
 
-            const result = await API.registerUser(userData);
-
-            message.textContent = result.message || "Registration successful!";
-            message.style.color = "green";
-
+            alert("Registration successful! Please login.");
             form.reset();
 
         } catch (error) {
-            message.textContent = error.message || "User registration failed.";
-            message.style.color = "red";
+            alert(error.message || "Registration failed.");
         }
-
     });
 }
 
@@ -702,111 +685,71 @@ function setupUserRegistration() {
 // ================= USER LOGIN =================
 
 function setupUserLogin() {
-
     const form = document.getElementById("user-login-form");
-    const message = document.getElementById("login-message");
 
-    if (!form || !message) return;
+    if (!form) return;
 
-    form.addEventListener("submit", async function (event) {
-
+    form.addEventListener("submit", async function(event) {
         event.preventDefault();
 
-        const email = document.getElementById("login-email").value.trim();
-        const password = document.getElementById("login-password").value;
+        const email = document.getElementById("login-email")?.value.trim();
+        const password = document.getElementById("login-password")?.value;
 
         try {
+            const result = await API.loginUser({ email, password });
 
-            message.textContent = "Logging in...";
-            message.style.color = "blue";
-
-            const result = await API.loginUser({
-                email: email,
-                password: password
-            });
-
-            // Store logged-in user and JWT token
             currentUser = result;
 
-            message.textContent = result.message || "Login successful!";
-            message.style.color = "green";
+            localStorage.setItem("currentUser", JSON.stringify(result));
 
+            const loginForm = document.getElementById("user-login-form");
             const session = document.getElementById("user-session");
             const userName = document.getElementById("logged-in-user");
 
+            if (loginForm) loginForm.style.display = "none";
+            if (session) session.style.display = "block";
+
             if (userName) {
-                userName.textContent = "Welcome, " + (result.name || "User");
+                userName.textContent =
+                    result.name || result.user?.name || email;
             }
 
-            if (session) {
-                session.hidden = false;
-            }
-
-            form.hidden = true;
+            alert("Login successful!");
 
         } catch (error) {
-
-            message.textContent = error.message || "Login failed. Please try again.";
-            message.style.color = "red";
-
-            console.error("Login error:", error);
+            alert(error.message || "Login failed.");
         }
-
     });
-}
-
-
-// ================= USER PROFILE =================
-
-async function loadCurrentUser() {
-
-    try {
-        const user = await API.getCurrentUser();
-        console.log("Authenticated user:", user);
-        return user;
-    } catch (error) {
-        console.error("Could not load current user:", error);
-        throw error;
-    }
 }
 
 
 // ================= USER LOGOUT =================
 
 function setupLogout() {
+    const logoutButton = document.getElementById("logout-button");
 
-    const button = document.getElementById("logout-button");
+    if (!logoutButton) return;
 
-    if (!button) return;
-
-    button.addEventListener("click", function () {
-
+    logoutButton.addEventListener("click", function() {
         currentUser = null;
+        localStorage.removeItem("currentUser");
 
-        const session = document.getElementById("user-session");
         const loginForm = document.getElementById("user-login-form");
-        const email = document.getElementById("login-email");
-        const password = document.getElementById("login-password");
-        const message = document.getElementById("login-message");
+        const session = document.getElementById("user-session");
+        const loggedInUser = document.getElementById("logged-in-user");
 
-        if (session) session.hidden = true;
-        if (loginForm) loginForm.hidden = false;
-        if (email) email.value = "";
-        if (password) password.value = "";
+        if (loginForm) loginForm.style.display = "block";
+        if (session) session.style.display = "none";
+        if (loggedInUser) loggedInUser.textContent = "";
 
-        if (message) {
-            message.textContent = "You have logged out.";
-            message.style.color = "green";
-        }
-
+        alert("You have been logged out.");
     });
 }
 
 
-// ================= INITIALIZE WEBSITE =================
+// ================= PAGE INITIALIZATION =================
 
-document.addEventListener("DOMContentLoaded", async function () {
-
+document.addEventListener("DOMContentLoaded", async function() {
     await loadCategories();
     await loadProviders();
 
@@ -817,25 +760,14 @@ document.addEventListener("DOMContentLoaded", async function () {
     setupLogout();
 
     const searchButton = document.getElementById("search-button");
+    const searchInput = document.getElementById("search-input");
 
     if (searchButton) {
         searchButton.addEventListener("click", applyFilters);
     }
 
-    const searchInput = document.getElementById("service-search");
-
-  if (searchInput) {
-    searchInput.addEventListener("keydown", function (event) {
-        if (event.key === "Enter") {
-            applyFilters();
-        }
-    });
-}
-
-    const applyButton = document.getElementById("apply-filters");
-
-    if (applyButton) {
-        applyButton.addEventListener("click", applyFilters);
+    if (searchInput) {
+        searchInput.addEventListener("input", applyFilters);
     }
 
     const resetButton = document.getElementById("reset-filters");
@@ -844,20 +776,20 @@ document.addEventListener("DOMContentLoaded", async function () {
         resetButton.addEventListener("click", resetFilters);
     }
 
-    const closeButton = document.getElementById("close-provider-modal");
+    const closeProviderButton =
+        document.getElementById("close-provider-modal");
 
-    if (closeButton) {
-        closeButton.addEventListener("click", closeProviderDetails);
+    if (closeProviderButton) {
+        closeProviderButton.addEventListener("click", closeProviderDetails);
     }
 
-    const modal = document.getElementById("provider-modal");
+    const providerModal = document.getElementById("provider-modal");
 
-    if (modal) {
-        modal.addEventListener("click", function (event) {
-            if (event.target === modal) {
+    if (providerModal) {
+        providerModal.addEventListener("click", function(event) {
+            if (event.target === providerModal) {
                 closeProviderDetails();
             }
         });
     }
-
 });
