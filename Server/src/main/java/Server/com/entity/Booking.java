@@ -34,6 +34,7 @@ public class Booking {
     @Column(length = 50)
     private String notes;
 
+    @Builder.Default
     @Column(nullable = false, length = 30)
     private String status = "PENDING";
 

@@ -11,7 +11,6 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
-import java.net.Authenticator;
 import java.util.List;
 import java.util.Map;
 
@@ -113,6 +112,8 @@ public class ProviderController {
                     .body(Map.of("message","User not found! Please try again "));
         }
 
+        provider.setUserId(loggedUser.getId());
+
         if (provider.getBusinessName() == null ||
                 provider.getBusinessName().isBlank() ||
                 provider.getServiceName() == null ||
@@ -152,22 +153,22 @@ public class ProviderController {
                 .body(savedProvider);
     }
 
-    @GetMapping("/my-service")
-    public ResponseEntity<?> getMyService(Authentication authentication, Provider user){
+    @GetMapping({"/my-service", "/my-services"})
+    public ResponseEntity<?> getMyService(Authentication authentication){
         if(authentication == null || !authentication.isAuthenticated()){
-            return ResponseEntity.badRequest()
-                    .body(Map.of("message", "Please login to register a service"));
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(Map.of("message", "Please login to view your services"));
         }
 
         String email = authentication.getName();
         User loggedUser = userRepository.findByEmail(email).orElse(null);
 
         if(loggedUser == null){
-            return ResponseEntity.badRequest()
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                     .body(Map.of("message","User not found! Please try again "));
         }
 
-        List<Provider> myService = providerRepository.findByUserId(user.getId());
+        List<Provider> myService = providerRepository.findByUserId(loggedUser.getId());
         return ResponseEntity.ok(myService);
     }
 
@@ -179,13 +180,13 @@ public class ProviderController {
             Authentication authentication
     ){
         if(authentication == null || !authentication.isAuthenticated()){
-            return ResponseEntity.badRequest()
-                    .body(Map.of("message", "Please login to register a service"));
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(Map.of("message", "Please login to update a service"));
         }
 
         Provider provider = providerRepository.findById(id).orElse(null);
         if(provider == null){
-            return ResponseEntity.badRequest()
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
                     .body(Map.of("message","Provider not found!"));
         }
 
@@ -193,16 +194,21 @@ public class ProviderController {
         String email = authentication.getName();
         User loggedUser = userRepository.findByEmail(email).orElse(null);
 
-        boolean isOwner = provider.getUserId() != null && provider.equals(loggedUser.getId());
+        if(loggedUser == null){
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(Map.of("message","User not found! Please try again "));
+        }
+
+        boolean isOwner = provider.getUserId() != null && provider.getUserId().equals(loggedUser.getId());
         boolean isAdmin = authentication.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
 
 
         if(!isOwner && !isAdmin){
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
                     .body(Map.of("message","You are not authorized to perform this operation"));
         }
 
-        if (updatedData.getServiceName() != null) provider.setBusinessName(updatedData.getBusinessName());
+        if (updatedData.getServiceName() != null) provider.setServiceName(updatedData.getServiceName());
         if (updatedData.getCategoryId() != null) provider.setCategoryId(updatedData.getCategoryId());
         if (updatedData.getPrice() != null) provider.setPrice(updatedData.getPrice());
         if (updatedData.getDescription() != null) provider.setDescription(updatedData.getDescription());
@@ -221,17 +227,22 @@ public class ProviderController {
                                             Authentication authentication){
         if(authentication == null || !authentication.isAuthenticated()){
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                    .body(Map.of("message", "Please login to register a service"));
+                    .body(Map.of("message", "Please login to delete a service"));
         }
 
         Provider provider = providerRepository.findById(id).orElse(null);
         if (provider == null){
-            return ResponseEntity.badRequest()
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
                     .body(Map.of("message","Provider not found!"));
         }
 
         String email = authentication.getName();
         User loggedUser = userRepository.findByEmail(email).orElse(null);
+
+        if(loggedUser == null){
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(Map.of("message","User not found! Please try again "));
+        }
 
         boolean isOwner = provider.getUserId() != null && provider.getUserId().equals(loggedUser.getId());
         boolean isAdmin = authentication.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));

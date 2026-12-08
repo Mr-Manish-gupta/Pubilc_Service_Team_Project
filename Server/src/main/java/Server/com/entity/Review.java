@@ -2,11 +2,11 @@ package Server.com.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
-import org.antlr.v4.runtime.misc.NotNull;
 
 import java.time.LocalDateTime;
 
 @Entity
+@Table(name = "reviews")
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
@@ -16,23 +16,27 @@ public class Review {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private int id;
+    private Integer id;
 
-    @Column(length = 100)
-    private int providerId;
+    @Column(name = "provider_id", nullable = false)
+    private Integer providerId;
 
-    @Column(unique = true)
-    private int userId;
+    @Column(name = "user_id", nullable = false)
+    private Integer userId;
 
-    @NotNull(message = "Rating is importend")
-    @Min(value = 1 , message = "Rating value min 1")
-    @Max(value = 5 , message = "Rating value max 5")
+    @Column(nullable = false)
     private Integer rating;
 
     @Column(length = 150)
     private String comment;
 
+    @Column(name = "created_at")
     private LocalDateTime createdAt;
 
-
+    @PrePersist
+    protected void onCreate() {
+        if (this.createdAt == null) {
+            this.createdAt = LocalDateTime.now();
+        }
+    }
 }

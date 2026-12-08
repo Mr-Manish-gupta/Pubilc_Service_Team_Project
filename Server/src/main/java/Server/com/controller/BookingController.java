@@ -1,15 +1,14 @@
 package Server.com.controller;
 
-
 import Server.com.entity.Booking;
 import Server.com.entity.Provider;
 import Server.com.entity.User;
 import Server.com.repository.BookingRepository;
 import Server.com.repository.ProviderRepository;
 import Server.com.repository.UserRepository;
-import org.springframework.security.core.Authentication;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
@@ -17,57 +16,60 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-import static tools.jackson.databind.type.LogicalType.Map;
-
 @RestController
 @RequestMapping("/api/bookings")
 @CrossOrigin(origins = "*")
 public class BookingController {
 
-
     private final BookingRepository bookingRepository;
-    private final ProviderRepository  providerRepository;
-    private final UserRepository  userRepository;
+    private final ProviderRepository providerRepository;
+    private final UserRepository userRepository;
 
     public BookingController(BookingRepository bookingRepository,
                              ProviderRepository providerRepository,
-                             UserRepository userRepository){
+                             UserRepository userRepository) {
         this.bookingRepository = bookingRepository;
         this.providerRepository = providerRepository;
         this.userRepository = userRepository;
     }
 
-    @PutMapping
+    @PostMapping
     public ResponseEntity<?> createBooking(@RequestBody Booking booking,
-                                           Authentication authentication){
-        if(authentication == null || !authentication.isAuthenticated()){
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(java.util.Map.of("message", "Please login to book a service"));
+                                           Authentication authentication) {
+        if (authentication == null || !authentication.isAuthenticated()) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(Map.of("message", "Please login to book a service"));
         }
-
 
         String email = authentication.getName();
         Optional<User> user = userRepository.findByEmail(email);
 
-        if(user.isEmpty() || user == null){
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(java.util.Map.of("message", "Please login to book a service"));
-
+        if (user.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(Map.of("message", "User not found! Please login again."));
         }
 
+        if (booking.getProviderId() == null) {
+            return ResponseEntity.badRequest()
+                    .body(Map.of("message", "Provider ID is required"));
+        }
 
         Provider provider = providerRepository.findById(booking.getProviderId()).orElse(null);
-        if (provider == null){
-            return ResponseEntity.badRequest().body(java.util.Map.of("message", "Provider not found"));
+        if (provider == null) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(Map.of("message", "Provider not found"));
         }
 
-        if(provider.getUserId() != null && provider.getUserId().equals(user.get().getId())){
-            return ResponseEntity.badRequest().body(java.util.Map.of("message", "You cannot book your own service"));
+        if (provider.getUserId() != null && provider.getUserId().equals(user.get().getId())) {
+            return ResponseEntity.badRequest()
+                    .body(Map.of("message", "You cannot book your own service"));
         }
 
         booking.setUserId(user.get().getId());
         booking.setProviderId(provider.getId());
         booking.setStatus("PENDING");
 
-        if(booking.getBookingDate() == null){
+        if (booking.getBookingDate() == null) {
             booking.setBookingDate(LocalDateTime.now().plusDays(1));
         }
 
@@ -75,45 +77,54 @@ public class BookingController {
         return ResponseEntity.status(HttpStatus.CREATED).body(saved);
     }
 
-    @GetMapping("/my-booking")
-    public ResponseEntity<?> myBooking(Authentication authentication){
-        if(authentication == null){
-            return ResponseEntity.badRequest().body("Please login to book a service");
+    @GetMapping({"/my-booking", "/my-bookings"})
+    public ResponseEntity<?> myBooking(Authentication authentication) {
+        if (authentication == null || !authentication.isAuthenticated()) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(Map.of("message", "Please login to view your bookings"));
         }
 
         String email = authentication.getName();
-        Optional<User> customer = Optional.ofNullable(userRepository.findByEmail(email).orElse(null));
-        List<Booking> Booking = bookingRepository.findByProviderIdOrderByBookingDateDesc(customer.get().getId());
-        return ResponseEntity.ok(Booking);
+        Optional<User> customer = userRepository.findByEmail(email);
+        if (customer.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(Map.of("message", "User not found"));
+        }
+
+        List<Booking> bookings = bookingRepository.findByUserIdOrderByBookingDateDesc(customer.get().getId());
+        return ResponseEntity.ok(bookings);
     }
 
     @PatchMapping("/{id}/status")
     public ResponseEntity<?> updateStatus(@PathVariable Integer id,
-                                          @RequestBody Map<String , String > status,
-                                          Authentication authentication){
-        if(authentication == null){
-            return ResponseEntity.badRequest().body("Please login to book a service");
+                                          @RequestBody Map<String, String> status,
+                                          Authentication authentication) {
+        if (authentication == null || !authentication.isAuthenticated()) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(Map.of("message", "Please login to update booking status"));
         }
 
-        String newStatus = status.get("newStatus");
-        if(newStatus == null){
-            return  ResponseEntity.badRequest().body("Please check your status");
+        String newStatus = status.getOrDefault("status", status.get("newStatus"));
+        if (newStatus == null || newStatus.isBlank()) {
+            return ResponseEntity.badRequest()
+                    .body(Map.of("message", "Status is required"));
         }
 
         Booking booking = bookingRepository.findById(id).orElse(null);
-        if(booking == null){
-            return ResponseEntity.badRequest().body("Booking not found");
+        if (booking == null) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(Map.of("message", "Booking not found"));
         }
 
         newStatus = newStatus.toUpperCase();
-        if(!List.of("PENDING", "CONFIRMED", "COMPLETED", "CANCELLED").contains(newStatus)){
-            return ResponseEntity.badRequest().body("Please check your status");
+        if (!List.of("PENDING", "CONFIRMED", "COMPLETED", "CANCELLED").contains(newStatus)) {
+            return ResponseEntity.badRequest()
+                    .body(Map.of("message", "Invalid status value"));
         }
-
 
         booking.setStatus(newStatus);
         bookingRepository.save(booking);
 
-        return ResponseEntity.ok().body(java.util.Map.of("message","Booking status updated to " + newStatus, "booking", booking));
+        return ResponseEntity.ok(Map.of("message", "Booking status updated to " + newStatus, "booking", booking));
     }
 }

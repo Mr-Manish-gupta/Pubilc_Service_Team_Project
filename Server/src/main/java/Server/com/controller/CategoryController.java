@@ -1,4 +1,4 @@
-package Server.com;
+package Server.com.controller;
 
 import Server.com.entity.Category;
 import Server.com.repository.CategoryRepository;

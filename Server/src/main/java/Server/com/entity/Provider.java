@@ -63,4 +63,5 @@ public class Provider {
     public void setAddress(String address) { this.address = address; }
     public void setCity(String city) { this.city = city; }
     public void setPrice(BigDecimal price) { this.price = price; }
+    public void setRating(BigDecimal rating) { this.rating = rating; }
 }

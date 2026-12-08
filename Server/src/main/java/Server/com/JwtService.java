@@ -44,12 +44,16 @@ public class JwtService {
                 .build()
                 .parseSignedClaims(token)
                 .getPayload()
-                .get("role", String.class);
+                .getSubject();
     }
 
     public String extractRole(String token) {
 
-        return String.valueOf(Jwts.parser()
-                .getClass());
+        return Jwts.parser()
+                .verifyWith(getSigningKey())
+                .build()
+                .parseSignedClaims(token)
+                .getPayload()
+                .get("role", String.class);
     }
 }

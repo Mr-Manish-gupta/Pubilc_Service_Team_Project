@@ -30,6 +30,7 @@ public class User{
     @Column(name = "created_at", insertable = false, updatable = false)
     private LocalDateTime createdAt;
 
+    @Builder.Default
     @Column(nullable = false, length = 50)
     private String role = "ROLE_USER";
 
